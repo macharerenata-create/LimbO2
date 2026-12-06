@@ -1,7 +1,9 @@
 # LimbO₂
 
 **Monitoreo de oxigenación tisular para el seguimiento de la perfusión de extremidades.**
-Proyecto final — PROJECT-IIS2026 · Universidad Yachay Tech
+Proyecto final — PROJECT-IIS2026 · Universidad Yachay Tec
+
+**App en línea:** https://limbo2-p890.onrender.com
 
 LimbO₂ es una aplicación web para que profesionales de salud de emergencias y trauma
 registren mediciones de oxigenación tisular (StO₂, obtenidas por espectroscopía en el
