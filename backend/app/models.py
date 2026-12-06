@@ -44,7 +44,8 @@ class Patient(Base):
     measurements: Mapped[list["Measurement"]] = relationship(
         back_populates="patient",
         cascade="all, delete-orphan",
-        order_by="Measurement.measured_at",
+        # Ties (same minute) are broken by entry order
+        order_by="[Measurement.measured_at, Measurement.id]",
     )
 
 
