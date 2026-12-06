@@ -111,3 +111,19 @@ def test_users_cannot_see_other_users_patients(client, auth):
     }).json()["access_token"]
     r = client.get(f"/api/patients/{pid}", headers={"Authorization": f"Bearer {other}"})
     assert r.status_code == 404
+
+
+def test_drop_detected_when_readings_share_the_same_minute(client, auth):
+    """Regression test for the bug found in user testing (U2)."""
+    pid = client.post("/api/patients", headers=auth, json={
+        "code": "P200", "age": 73, "sex": "F", "monitored_limb": "Right anterior leg",
+    }).json()["id"]
+    same_minute = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(hours=1)
+    for value in (76, 34):
+        r = client.post(f"/api/patients/{pid}/measurements", headers=auth, json={
+            "measured_at": same_minute.isoformat(), "site": "Right anterior leg", "sto2": value,
+        })
+        assert r.status_code == 201
+    assert any("fell 42.0 points" in a for a in r.json()["alerts"])
+    hist = client.get(f"/api/patients/{pid}/measurements", headers=auth).json()
+    assert [m["sto2"] for m in hist] == [76, 34]  # entry order kept
