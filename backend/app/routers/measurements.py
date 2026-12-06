@@ -25,7 +25,7 @@ def list_measurements(
     query = select(Measurement).where(Measurement.patient_id == patient.id)
     if site:
         query = query.where(Measurement.site == site)
-    rows = db.scalars(query.order_by(Measurement.measured_at)).all()
+    rows = db.scalars(query.order_by(Measurement.measured_at, Measurement.id)).all()
     return [measurement_out(m) for m in rows]
 
 
@@ -48,15 +48,17 @@ def create_measurement(
     if errors:
         raise HTTPException(status_code=422, detail=" ".join(errors))
 
-    # 2) Previous reading of the same site, to detect sudden drops
+    # 2) Previous reading of the same site, to detect sudden drops.
+    #    "<=" + id: readings entered within the same minute still count
+    #    (bug found in user testing: drops of 40+ points were not flagged).
     previous = db.scalar(
         select(Measurement)
         .where(
             Measurement.patient_id == patient.id,
             Measurement.site == data.site,
-            Measurement.measured_at < measured_at,
+            Measurement.measured_at <= measured_at,
         )
-        .order_by(Measurement.measured_at.desc())
+        .order_by(Measurement.measured_at.desc(), Measurement.id.desc())
         .limit(1)
     )
 
@@ -144,7 +146,7 @@ def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_
     recent = db.scalars(
         select(Measurement)
         .where(Measurement.patient_id.in_(owned), Measurement.alert_level != "normal")
-        .order_by(Measurement.measured_at.desc())
+        .order_by(Measurement.measured_at.desc(), Measurement.id.desc())
         .limit(8)
     ).all()
 
