@@ -17,7 +17,9 @@ const LEVEL_COLOR = { normal: "#2563eb", warning: "#d97706", critical: "#dc2626"
 const LOW_THRESHOLD = 50; // keep in sync with backend LOW_STO2_WARNING
 
 export default function TrendChart({ rows }) {
-  const labels = rows.map((r) => formatDateTime(r.measured_at));
+  // Two-line labels: reading number + date. The number keeps readings apart
+  // when several are entered within the same minute (found in user testing).
+  const labels = rows.map((r, i) => [`#${i + 1}`, formatDateTime(r.measured_at)]);
   const hasContra = rows.some((r) => r.contralateral_sto2 != null);
 
   const data = {
@@ -63,12 +65,13 @@ export default function TrendChart({ rows }) {
     interaction: { mode: "index", intersect: false },
     scales: {
       y: { min: 0, max: 100, title: { display: true, text: "StO₂ (%)" } },
-      x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
+      x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
     },
     plugins: {
       legend: { position: "bottom" },
       tooltip: {
         callbacks: {
+          title: (items) => labels[items[0].dataIndex].join(" · "),
           afterBody: (items) => {
             const r = rows[items[0].dataIndex];
             return r && r.alerts.length ? ["", ...r.alerts] : [];
